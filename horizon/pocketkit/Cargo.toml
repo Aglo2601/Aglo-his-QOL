@@ -1,6 +1,6 @@
 [package]
 name = "mod-pocketkit"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "LGPL-3.0-or-later"
 
@@ -9,6 +9,3 @@ license = "LGPL-3.0-or-later"
 # launcher builds against its own copy of the same build). Any other registry dependency must be
 # pinned with `horizon-launcher native-lock .` before building.
 horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
-
-[dev-dependencies]
-horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api", features = ["testing"] }
