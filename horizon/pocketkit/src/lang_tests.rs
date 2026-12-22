@@ -28,6 +28,9 @@ fn both_languages_have_every_key_with_the_same_arguments() {
     for feature in crate::settings::FEATURES {
         assert!(en.contains_key(&crate::settings::label(feature)), "{feature}");
     }
+    for (_, place) in crate::hud::Place::ALL {
+        assert!(en.contains_key(&format!("pocketkit.option.{place}")), "{place}");
+    }
     // Every full key written in the code exists.
     for source in [
         include_str!("hud.rs"),

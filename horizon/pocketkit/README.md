@@ -1,6 +1,6 @@
 # PocketKit for Horizon
 
-One mod, eleven features, each with its own switch in **Options > Mods > PocketKit > Config**.
+One mod, twelve features, each with its own switch in **Options > Mods > PocketKit > Config**.
 Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 
 | Feature | How to use it |
@@ -8,6 +8,7 @@ Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 | Minimap | Top-right corner; position, size, zoom, rotation and shape are in Config |
 | Automatic map | Fills in as you explore and is saved per world. **M** opens it: drag, scroll to zoom |
 | Coordinates | Top of the screen, with the direction you face. **H** shows or hides them |
+| Durability | Uses left on your held items and armor. Blinks at 10% or less |
 | Zoom | Hold **Z**; the mouse wheel zooms further in or out |
 | Sprint toggle | **V** |
 | Veinminer | Sneak while mining ore or logs with the right tool (64 blocks by default). Two keys, unbound until you set them in Controls, add or remove the block you look at |
@@ -16,6 +17,9 @@ Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 | Scroll items | Wheel over a slot moves items one at a time: up sends them to the hotbar or chest. **Reverse scrolling** in Config flips it |
 | Inventory sorting | Small button on inventories and chests, or middle-click |
 | Enchantment descriptions | In item tooltips |
+
+Everything on screen can be moved or switched off: coordinates, block info, durability and the sprint
+indicator have eight positions each under **On-screen display** in Config, and the minimap has the four corners.
 
 ## Install
 

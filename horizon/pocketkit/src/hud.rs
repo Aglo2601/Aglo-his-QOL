@@ -1,5 +1,7 @@
-//! What the mod draws over the game: coordinates, the block under the crosshair, sprint.
-use crate::settings::{self, BLOCK_INFO, COORDS, COORDS_PLACE};
+//! What the mod draws over the game: coordinates, the block under the crosshair, durability and
+//! sprint. Each is a widget in one of eight places; widgets in the same place stack up.
+use crate::durability;
+use crate::settings::{self, BLOCK_INFO, COORDS, COORDS_PLACE, INFO_PLACE, SPRINT_PLACE, SPRINT_TEXT};
 use mod_api::{prelude::*, *};
 
 const WHITE: u32 = 0xFFFF_FFFF;
@@ -33,42 +35,207 @@ pub fn title(namespace: &str) -> String {
         .join(" ")
 }
 
+/// Where a widget can sit, in the order the settings list them.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Place {
+    TopCenter,
+    TopLeft,
+    TopRight,
+    MiddleLeft,
+    MiddleRight,
+    BottomLeft,
+    BottomCenter,
+    BottomRight,
+}
+
+impl Place {
+    pub const ALL: [(Self, &str); 8] = [
+        (Self::TopCenter, "top_center"),
+        (Self::TopLeft, "top_left"),
+        (Self::TopRight, "top_right"),
+        (Self::MiddleLeft, "middle_left"),
+        (Self::MiddleRight, "middle_right"),
+        (Self::BottomLeft, "bottom_left"),
+        (Self::BottomCenter, "bottom_center"),
+        (Self::BottomRight, "bottom_right"),
+    ];
+
+    fn is_right(self) -> bool {
+        matches!(self, Self::TopRight | Self::MiddleRight | Self::BottomRight)
+    }
+
+    fn is_center(self) -> bool {
+        matches!(self, Self::TopCenter | Self::BottomCenter)
+    }
+}
+
+pub struct Row {
+    pub stack: Option<ItemStack>,
+    pub text: String,
+    pub color: u32,
+}
+
+impl Row {
+    fn line(text: String, color: u32) -> Self {
+        Self { stack: None, text, color }
+    }
+
+    fn height(&self) -> f32 {
+        if self.stack.is_some() { 17.0 } else { LINE }
+    }
+}
+
+pub struct Widget {
+    pub place: Place,
+    /// One icon left of all the rows.
+    pub icon: Option<ItemKey>,
+    pub rows: Vec<Row>,
+    /// Draw a dark box behind it.
+    pub panel: bool,
+}
+
+const PAD: f32 = 4.0;
+const GAP: f32 = 2.0;
+
+impl Widget {
+    fn size(&self, draw: &dyn DrawContext) -> [f32; 2] {
+        let row = |r: &Row| draw.text_width(&r.text) + if r.stack.is_some() { 19.0 } else { 0.0 };
+        let wide = self.rows.iter().map(row).fold(0.0, f32::max);
+        let icon = if self.icon.is_some() { 18.0 } else { 0.0 };
+        let high: f32 = self.rows.iter().map(Row::height).sum();
+        [wide + icon + 2.0 * PAD, high.max(icon) + 4.0]
+    }
+
+    fn paint(&self, draw: &mut dyn DrawContext, [x, y]: [f32; 2], [w, h]: [f32; 2]) {
+        if self.panel {
+            draw.fill([x, y, w, h], PANEL);
+        }
+        let mut left = x + PAD;
+        if let Some(item) = self.icon {
+            draw.item(item, [x + 3.0, y + ((h - 16.0) / 2.0).floor()], 16.0);
+            left += 18.0;
+        }
+        let mut top = y + 2.0;
+        for row in &self.rows {
+            let middle = top + ((row.height() - 8.0) / 2.0).floor();
+            match &row.stack {
+                // Item icons line up at the screen's edge.
+                Some(stack) if self.place.is_right() => {
+                    let icon = x + w - PAD - 16.0;
+                    draw.gui_draw_item_with(stack, [icon, top], None);
+                    let text = icon - 3.0 - draw.text_width(&row.text);
+                    draw.text(&row.text, [text, middle], row.color, true);
+                }
+                Some(stack) => {
+                    draw.gui_draw_item_with(stack, [left, top], None);
+                    draw.text(&row.text, [left + 19.0, middle], row.color, true);
+                }
+                None => draw.text(&row.text, [left, middle], row.color, true),
+            }
+            top += row.height();
+        }
+    }
+}
+
+/// Where widgets of these sizes go, in order, `taken` being the height already used at each
+/// place's edge (by the minimap). Those in one place stack away from that edge.
+pub fn arrange(
+    widgets: &[(Place, [f32; 2])],
+    [width, height]: [f32; 2],
+    taken: impl Fn(Place) -> f32,
+) -> Vec<[f32; 2]> {
+    let before = |n: usize| -> f32 {
+        let place = widgets[n].0;
+        widgets[..n].iter().filter(|w| w.0 == place).map(|w| w.1[1] + GAP).sum()
+    };
+    let whole = |place: Place| -> f32 {
+        widgets.iter().filter(|w| w.0 == place).map(|w| w.1[1] + GAP).sum()
+    };
+    widgets
+        .iter()
+        .enumerate()
+        .map(|(n, &(place, [w, h]))| {
+            let x = if place.is_center() {
+                ((width - w) / 2.0).floor()
+            } else if place.is_right() {
+                width - w - 1.0
+            } else {
+                1.0
+            };
+            let y = match place {
+                Place::TopCenter | Place::TopLeft | Place::TopRight => {
+                    1.0 + taken(place) + before(n)
+                }
+                Place::MiddleLeft | Place::MiddleRight => {
+                    ((height - whole(place)) / 2.0).floor() + before(n)
+                }
+                // Over the hotbar, hearts and the held item's name.
+                Place::BottomCenter => height - 72.0 - before(n) - h,
+                Place::BottomLeft | Place::BottomRight => {
+                    height - 2.0 - taken(place) - before(n) - h
+                }
+            };
+            [x, y]
+        })
+        .collect()
+}
+
+/// The place the minimap takes and how far it reaches from the top or bottom edge.
+fn minimap(host: &dyn ClientHost) -> Option<(Place, f32)> {
+    let place = match host.setting_choice(settings::MAP_CORNER) {
+        Some(1) => Place::TopLeft,
+        Some(2) => Place::BottomRight,
+        Some(3) => Place::BottomLeft,
+        _ => Place::TopRight,
+    };
+    let size = host.setting_f64(settings::MAP_SIZE).unwrap_or(80.0) as f32;
+    settings::on(host, settings::MINIMAP).then_some((place, size + 12.0))
+}
+
 pub fn draw(host: &dyn ClientHost, draw: &mut dyn DrawContext, sprinting: bool) {
     if host.debug_overlay_visible() {
         return;
     }
-    let [width, _] = draw.size();
-    let mut top = 3.0;
-    if settings::on(host, COORDS)
-        && let Some([x, y, z]) = host.local_player().and_then(|p| p.entity().position(host))
-    {
-        let mut line = format!("{} / {} / {}", x.floor(), y.floor(), z.floor());
-        if let Some([yaw, ..]) = host.local_rotation() {
-            line += "  ";
-            line += &settings::text(host, &format!("pocketkit.facing.{}", facing(yaw)));
-        }
-        let w = draw.text_width(&line);
-        let left = host.setting_choice(COORDS_PLACE) == Some(1);
-        let at = if left { 4.0 } else { ((width - w) / 2.0).floor() };
-        draw.fill([at - 3.0, top - 2.0, w + 6.0, 12.0], PANEL);
-        draw.text(&line, [at, top], WHITE, true);
-        if !left {
-            top += 13.0;
-        }
-    }
+    let mut widgets = Vec::new();
+    widgets.extend(coordinates(host));
     if settings::on(host, BLOCK_INFO) && host.current_screen().is_none() {
-        block_info(host, draw, top);
+        widgets.extend(block_info(host));
     }
-    if sprinting {
-        let line = settings::text(host, "pocketkit.sprint.on");
-        let [w, h] = draw.size();
-        let x = w - draw.text_width(&line) - 4.0;
-        draw.text(&line, [x, h - 12.0], GREY, true);
+    widgets.extend(durability::widget(host));
+    if sprinting && settings::on(host, SPRINT_TEXT) {
+        widgets.push(Widget {
+            place: settings::place(host, SPRINT_PLACE),
+            icon: None,
+            rows: vec![Row::line(settings::text(host, "pocketkit.sprint.on"), GREY)],
+            panel: false,
+        });
+    }
+    widgets.retain(|w| !w.rows.is_empty());
+    let sizes: Vec<_> = widgets.iter().map(|w| (w.place, w.size(draw))).collect();
+    let map = minimap(host);
+    let taken = |place| map.filter(|m| m.0 == place).map_or(0.0, |m| m.1);
+    let spots = arrange(&sizes, draw.size(), taken);
+    for ((widget, (_, size)), at) in widgets.iter().zip(sizes).zip(spots) {
+        widget.paint(draw, at, size);
     }
 }
 
+fn coordinates(host: &dyn ClientHost) -> Option<Widget> {
+    if !settings::on(host, COORDS) {
+        return None;
+    }
+    let [x, y, z] = host.local_player()?.entity().position(host)?;
+    let mut line = format!("{} / {} / {}", x.floor(), y.floor(), z.floor());
+    if let Some([yaw, ..]) = host.local_rotation() {
+        line += "  ";
+        line += &settings::text(host, &format!("pocketkit.facing.{}", facing(yaw)));
+    }
+    let rows = vec![Row::line(line, WHITE)];
+    Some(Widget { place: settings::place(host, COORDS_PLACE), icon: None, rows, panel: true })
+}
+
 /// Name, details and origin of what the crosshair is on, with its icon.
-fn block_info(host: &dyn ClientHost, draw: &mut dyn DrawContext, top: f32) {
+fn block_info(host: &dyn ClientHost) -> Option<Widget> {
     let mut lines: Vec<(String, u32)> = Vec::new();
     let mut icon = None;
     let id = match host.crosshair_target() {
@@ -76,7 +243,7 @@ fn block_info(host: &dyn ClientHost, draw: &mut dyn DrawContext, top: f32) {
             let at = [pos.x, pos.y, pos.z];
             let Some(key) = host.client_session().client_level().and_then(|l| l.block(host, at))
             else {
-                return;
+                return None;
             };
             let id = key.id(host);
             icon = host.block_item(key);
@@ -96,7 +263,7 @@ fn block_info(host: &dyn ClientHost, draw: &mut dyn DrawContext, top: f32) {
         }
         Some(CrosshairTarget::Entity { entity, .. }) => {
             let Some(id) = entity.kind(host).map(|k| k.id(host)) else {
-                return;
+                return None;
             };
             let custom = entity.custom_name(host).ok().flatten();
             let name = custom
@@ -113,22 +280,12 @@ fn block_info(host: &dyn ClientHost, draw: &mut dyn DrawContext, top: f32) {
             }
             id
         }
-        _ => return,
+        _ => return None,
     };
     lines.push((title(id.split(':').next().unwrap_or("minecraft")), BLUE));
 
-    let pad = if icon.is_some() { 22.0 } else { 4.0 };
-    let text = lines.iter().map(|(l, _)| draw.text_width(l)).fold(0.0, f32::max);
-    let (w, h) = (pad + text + 4.0, lines.len() as f32 * LINE + 5.0);
-    let [width, _] = draw.size();
-    let x = ((width - w) / 2.0).floor();
-    draw.fill([x, top, w, h], PANEL);
-    if let Some(item) = icon {
-        draw.item(item, [x + 3.0, top + ((h - 16.0) / 2.0).floor()], 16.0);
-    }
-    for (i, (line, color)) in lines.iter().enumerate() {
-        draw.text(line, [x + pad, top + 3.0 + i as f32 * LINE], *color, true);
-    }
+    let rows = lines.into_iter().map(|(text, color)| Row::line(text, color)).collect();
+    Some(Widget { place: settings::place(host, INFO_PLACE), icon, rows, panel: true })
 }
 
 /// How grown a crop is, in percent.
@@ -175,5 +332,28 @@ mod tests {
         assert_eq!(title("my_cool-mod"), "My Cool Mod");
         assert_eq!(property("minecraft:wheat[age=3,x=y]", "age"), Some("3"));
         assert_eq!(property("minecraft:stone", "age"), None);
+    }
+
+    #[test]
+    fn widgets_in_one_place_stack_without_overlapping() {
+        let screen = [427.0, 240.0];
+        for (place, _) in Place::ALL {
+            let sizes = [(place, [80.0, 14.0]), (place, [60.0, 40.0]), (place, [30.0, 14.0])];
+            let at = arrange(&sizes, screen, |_| 0.0);
+            let spans: Vec<_> = (0..3).map(|n| (at[n][1], at[n][1] + sizes[n].1[1])).collect();
+            for (n, a) in spans.iter().enumerate() {
+                assert!(a.0 >= 0.0 && a.1 <= screen[1], "{place:?}");
+                assert!(at[n][0] >= 0.0 && at[n][0] + sizes[n].1[0] <= screen[0], "{place:?}");
+                assert!(spans[..n].iter().all(|b| a.1 <= b.0 || b.1 <= a.0), "{place:?}");
+            }
+        }
+    }
+
+    #[test]
+    fn widgets_make_room_for_the_minimap() {
+        let sizes = [(Place::TopRight, [80.0, 14.0]), (Place::BottomRight, [80.0, 14.0])];
+        let at = arrange(&sizes, [427.0, 240.0], |p| if p == Place::TopRight { 92.0 } else { 0.0 });
+        assert!(at[0][1] >= 92.0);
+        assert_eq!(at[1][1], 224.0);
     }
 }

@@ -1,6 +1,7 @@
-//! PocketKit: a minimap and automatic map, coordinates, zoom, sprint toggle, veinminer, block info,
+//! PocketKit: a minimap and automatic map, coordinates, durability, zoom, sprint toggle, veinminer, block info,
 //! a recipe viewer, item scrolling, inventory sorting and enchantment descriptions in one mod.
 //! Each has its own switch in Options > Mods.
+mod durability;
 mod enchants;
 mod hud;
 #[cfg(test)]

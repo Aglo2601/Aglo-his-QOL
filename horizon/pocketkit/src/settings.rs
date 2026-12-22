@@ -3,6 +3,8 @@ use mod_api::{
     ClientHost, Host, KeyConflictContext, KeyRegistration, Registrar, SettingKind, SettingSpec,
 };
 
+use crate::hud::Place;
+
 pub const ID: &str = "pocketkit";
 
 pub const MINIMAP: &str = "minimap";
@@ -24,6 +26,12 @@ pub const SCROLL: &str = "scroll_items";
 pub const SCROLL_REVERSE: &str = "scroll_reverse";
 pub const SORT: &str = "inventory_sorting";
 pub const ENCHANTS: &str = "enchantment_descriptions";
+pub const INFO_PLACE: &str = "block_info_place";
+pub const SPRINT_TEXT: &str = "sprint_text";
+pub const SPRINT_PLACE: &str = "sprint_text_place";
+pub const DURABILITY: &str = "durability";
+pub const DURABILITY_PLACE: &str = "durability_place";
+pub const DURABILITY_PERCENT: &str = "durability_percent";
 pub const ZOOM: &str = "zoom";
 pub const ZOOM_LEVEL: &str = "zoom_level";
 
@@ -38,8 +46,8 @@ pub const KEY_VEIN_ADD: &str = "veinminer_add";
 pub const KEY_VEIN_REMOVE: &str = "veinminer_remove";
 
 /// The switches, one per feature: all on when the mod is first installed.
-pub const FEATURES: [&str; 11] = [
-    MINIMAP, WORLD_MAP, COORDS, ZOOM, SPRINT, VEIN, BLOCK_INFO, RECIPES, SCROLL, SORT, ENCHANTS,
+pub const FEATURES: [&str; 12] = [
+    MINIMAP, WORLD_MAP, COORDS, DURABILITY, ZOOM, SPRINT, VEIN, BLOCK_INFO, RECIPES, SCROLL, SORT, ENCHANTS,
 ];
 
 pub const VEIN_LIMIT_DEFAULT: f64 = 64.0;
@@ -85,7 +93,13 @@ pub fn register(reg: &mut dyn Registrar) {
     add(reg, range(MAP_ZOOM, 0.5, 4.0, 0.5, 1.0), "minimap");
     add(reg, toggle(MAP_ROTATE, false), "minimap");
     add(reg, toggle(MAP_ROUND, false), "minimap");
-    add(reg, choice(COORDS_PLACE, &["top_center", "top_left"], 0), "coordinates");
+    let places = Place::ALL.map(|(_, name)| name);
+    add(reg, choice(COORDS_PLACE, &places, 0), "hud");
+    add(reg, choice(INFO_PLACE, &places, 0), "hud");
+    add(reg, choice(DURABILITY_PLACE, &places, 7), "hud");
+    add(reg, toggle(DURABILITY_PERCENT, false), "hud");
+    add(reg, toggle(SPRINT_TEXT, true), "hud");
+    add(reg, choice(SPRINT_PLACE, &places, 7), "hud");
     add(reg, range(ZOOM_LEVEL, 2.0, 10.0, 1.0, crate::zoom::LEVEL_DEFAULT), "zoom");
     add(reg, toggle(SCROLL_REVERSE, true), "scrolling");
     add(reg, choice(VEIN_BLOCKS, &["ores_logs", "any_block"], 0), "veinminer");
@@ -111,6 +125,13 @@ pub fn register(reg: &mut dyn Registrar) {
                 .context(context),
         );
     }
+}
+
+/// Where a HUD widget sits.
+pub fn place(host: &dyn ClientHost, key: &str) -> Place {
+    let default = if matches!(key, COORDS_PLACE | INFO_PLACE) { 0 } else { 7 };
+    let chosen = host.setting_choice(key).map_or(default, |n| n as usize);
+    Place::ALL.get(chosen).unwrap_or(&Place::ALL[default]).0
 }
 
 /// Whether a feature is on, on the client.
