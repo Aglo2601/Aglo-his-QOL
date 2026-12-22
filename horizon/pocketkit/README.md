@@ -10,7 +10,7 @@ Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 | Coordinates | Top of the screen, with the direction you face. **H** shows or hides them |
 | Zoom | Hold **Z**; the mouse wheel zooms further in or out |
 | Sprint toggle | **V** |
-| Veinminer | Sneak while mining ore or logs with the right tool (64 blocks by default) |
+| Veinminer | Sneak while mining ore or logs with the right tool (64 blocks by default). Two keys, unbound until you set them in Controls, add or remove the block you look at |
 | Block info (WAILA) | Look at a block or creature |
 | Recipe viewer (JEI) | Item list beside every inventory, creative included. Click an item or press **R** for recipes; right-click or **U** for uses; **+** fills the grid. The search ignores capitals and accents; `@name` searches by mod |
 | Scroll items | Wheel over a slot moves items one at a time: up sends them to the hotbar or chest. **Reverse scrolling** in Config flips it |
@@ -41,6 +41,7 @@ picked pack on or off.
 ## Limits
 
 - Veinminer needs the mod on the server, so it works in single player and worlds you host, not on ordinary servers.
+- Blocks you add to the veinminer apply in single player and worlds you host. A dedicated server uses its own list.
 - The automatic map does not cover the Nether (its surface is the bedrock roof). The minimap does.
 
 Sorting and scrolling are adapted from Horizon's own inventory mod. License: LGPL-3.0-or-later.

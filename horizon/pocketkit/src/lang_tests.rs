@@ -31,6 +31,7 @@ fn both_languages_have_every_key_with_the_same_arguments() {
     // Every full key written in the code exists.
     for source in [
         include_str!("hud.rs"),
+        include_str!("vein_blocks.rs"),
         include_str!("worldmap.rs"),
         include_str!("recipes.rs"),
         include_str!("settings.rs"),

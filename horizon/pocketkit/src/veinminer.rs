@@ -1,5 +1,6 @@
 //! Sneak while mining: the whole vein (or tree trunk) breaks, as the player's own breaks,
 //! so drops, enchantments, experience and tool wear stay the game's.
+use crate::vein_blocks::VeinBlocks;
 use crate::settings::{self, VEIN, VEIN_BLOCKS, VEIN_LIMIT, VEIN_LIMIT_DEFAULT};
 use mod_api::*;
 use std::collections::{HashSet, VecDeque};
@@ -16,6 +17,7 @@ struct Run {
 
 #[derive(Default)]
 pub struct VeinMiner {
+    pub blocks: VeinBlocks,
     run: Mutex<Option<Run>>,
 }
 
@@ -29,6 +31,11 @@ pub fn family(id: &str) -> &str {
 
 pub fn is_ore(id: &str) -> bool {
     id.ends_with("_ore") || id == "minecraft:ancient_debris"
+}
+
+/// Whether the veinminer takes a block when the player changed nothing: ores and logs.
+pub fn is_usual(host: &dyn Host, block: BlockKey, id: &str) -> bool {
+    is_ore(id) || host.block_in_tag(block, "minecraft:logs") == Some(true)
 }
 
 /// The blocks connected to `origin` (diagonals too) that `same` accepts, nearest first.
@@ -82,8 +89,8 @@ impl VeinMiner {
             settings::server_value(host, VEIN_BLOCKS).as_deref(),
             Some("1" | "any_block" | "pocketkit.option.any_block")
         );
-        let log = host.block_in_tag(key, "minecraft:logs") == Some(true);
-        if !any && !log && !is_ore(&id) {
+        self.blocks.load(host);
+        if !self.blocks.takes(&id, any || is_usual(host, key, &id)) {
             return Flow::Continue;
         }
         // Without the right tool the blocks would break for nothing.

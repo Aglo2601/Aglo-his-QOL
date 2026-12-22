@@ -34,6 +34,8 @@ pub const KEY_USES: &str = "show_uses";
 pub const KEY_SORT: &str = "sort";
 pub const KEY_ZOOM: &str = "zoom";
 pub const KEY_COORDS: &str = "toggle_coordinates";
+pub const KEY_VEIN_ADD: &str = "veinminer_add";
+pub const KEY_VEIN_REMOVE: &str = "veinminer_remove";
 
 /// The switches, one per feature: all on when the mod is first installed.
 pub const FEATURES: [&str; 11] = [
@@ -95,6 +97,9 @@ pub fn register(reg: &mut dyn Registrar) {
         (KEY_MAP, "key.keyboard.m", InGame),
         (KEY_ZOOM, "key.keyboard.z", InGame),
         (KEY_COORDS, "key.keyboard.h", InGame),
+        // Unbound until the player picks keys for them.
+        (KEY_VEIN_ADD, "key.keyboard.unknown", InGame),
+        (KEY_VEIN_REMOVE, "key.keyboard.unknown", InGame),
         (KEY_RECIPES, "key.keyboard.r", Gui),
         (KEY_USES, "key.keyboard.u", Gui),
         (KEY_SORT, "key.mouse.middle", Gui),

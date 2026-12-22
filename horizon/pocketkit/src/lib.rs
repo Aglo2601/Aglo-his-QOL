@@ -10,6 +10,7 @@ mod recipes;
 mod settings;
 mod sorting;
 mod tweaks;
+mod vein_blocks;
 mod veinminer;
 mod worldmap;
 mod zoom;
@@ -51,6 +52,8 @@ struct Client {
     zoom: zoom::Zoomer,
     sprint_key: Press,
     coords_key: Press,
+    vein_add_key: Press,
+    vein_remove_key: Press,
 }
 
 impl Client {
@@ -121,6 +124,11 @@ impl Hooks for PocketKit {
         if client.coords_key.pressed(host, settings::KEY_COORDS) {
             let show = !on(host, settings::COORDS);
             host.set_setting(ID, settings::COORDS, if show { "true" } else { "false" });
+        }
+        let add = client.vein_add_key.pressed(host, settings::KEY_VEIN_ADD);
+        let remove = client.vein_remove_key.pressed(host, settings::KEY_VEIN_REMOVE);
+        if add != remove && on(host, settings::VEIN) {
+            self.veins.blocks.change(host, add);
         }
         client.zoom.follow(host);
         let open = host.consume_click(ID, settings::KEY_MAP);

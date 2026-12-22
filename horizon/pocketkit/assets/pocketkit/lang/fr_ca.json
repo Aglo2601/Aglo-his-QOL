@@ -128,5 +128,13 @@
   "pocketkit.recipes.search": "Rechercher...",
   "pocketkit.category.scrolling": "Défilement des objets",
   "pocketkit.setting.scroll_reverse": "Inverser le défilement",
-  "pocketkit.setting.scroll_reverse.tooltip": "Activé : la molette vers le haut envoie les objets vers la barre d’accès rapide ou le coffre. Désactivé : vers le bas."
+  "pocketkit.setting.scroll_reverse.tooltip": "Activé : la molette vers le haut envoie les objets vers la barre d’accès rapide ou le coffre. Désactivé : vers le bas.",
+  "pocketkit.key.veinminer_add": "Minage de filons : ajouter le bloc",
+  "pocketkit.key.veinminer_remove": "Minage de filons : retirer le bloc",
+  "pocketkit.veinminer.added": "Minage de filons : %s ajouté",
+  "pocketkit.veinminer.removed": "Minage de filons : %s retiré",
+  "pocketkit.veinminer.already": "Minage de filons : %s est déjà dans la liste",
+  "pocketkit.veinminer.not_in": "Minage de filons : %s n’est pas dans la liste",
+  "pocketkit.veinminer.look": "Minage de filons : regardez d’abord un bloc",
+  "pocketkit.veinminer.not_saved": "Minage de filons : la liste n’a pas pu être enregistrée"
 }

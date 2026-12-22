@@ -128,5 +128,13 @@
   "pocketkit.recipes.search": "Search...",
   "pocketkit.category.scrolling": "Item scrolling",
   "pocketkit.setting.scroll_reverse": "Reverse scrolling",
-  "pocketkit.setting.scroll_reverse.tooltip": "On: scrolling up moves items to the hotbar or chest. Off: scrolling down does."
+  "pocketkit.setting.scroll_reverse.tooltip": "On: scrolling up moves items to the hotbar or chest. Off: scrolling down does.",
+  "pocketkit.key.veinminer_add": "Veinminer: add block",
+  "pocketkit.key.veinminer_remove": "Veinminer: remove block",
+  "pocketkit.veinminer.added": "Veinminer: added %s",
+  "pocketkit.veinminer.removed": "Veinminer: removed %s",
+  "pocketkit.veinminer.already": "Veinminer: %s is already on the list",
+  "pocketkit.veinminer.not_in": "Veinminer: %s is not on the list",
+  "pocketkit.veinminer.look": "Veinminer: look at a block first",
+  "pocketkit.veinminer.not_saved": "Veinminer: the list could not be saved"
 }
