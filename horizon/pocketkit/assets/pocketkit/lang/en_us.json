@@ -17,7 +17,7 @@
   "pocketkit.setting.block_info": "Block info",
   "pocketkit.setting.block_info.tooltip": "Names the block or creature you look at.",
   "pocketkit.setting.recipe_viewer": "Recipe viewer",
-  "pocketkit.setting.recipe_viewer.tooltip": "Lists every item beside your inventory, with recipes (R) and uses (U).",
+  "pocketkit.setting.recipe_viewer.tooltip": "Lists every item beside your inventory. Click an item or press R for recipes, right-click or U for uses.",
   "pocketkit.setting.scroll_items": "Scroll items",
   "pocketkit.setting.scroll_items.tooltip": "Use the mouse wheel over a slot to move items one at a time.",
   "pocketkit.setting.inventory_sorting": "Inventory sorting",
@@ -124,5 +124,9 @@
   "pocketkit.setting.zoom_level": "Zoom strength",
   "pocketkit.setting.zoom_level.tooltip": "How far the zoom key zooms in at first.",
   "pocketkit.key.zoom": "Zoom",
-  "pocketkit.key.toggle_coordinates": "Show/hide coordinates"
+  "pocketkit.key.toggle_coordinates": "Show/hide coordinates",
+  "pocketkit.recipes.search": "Search...",
+  "pocketkit.category.scrolling": "Item scrolling",
+  "pocketkit.setting.scroll_reverse": "Reverse scrolling",
+  "pocketkit.setting.scroll_reverse.tooltip": "On: scrolling up moves items to the hotbar or chest. Off: scrolling down does."
 }

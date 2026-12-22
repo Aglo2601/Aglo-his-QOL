@@ -1,6 +1,6 @@
 id = "pocketkit"
 name = "PocketKit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Minimap, automatic map, coordinates, zoom, sprint toggle, veinminer, block info, recipe viewer, item scrolling, sorting and enchantment descriptions, each with its own switch. English and French."
 authors = []
 api = "0.2"

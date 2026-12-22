@@ -21,6 +21,7 @@ pub const VEIN_LIMIT: &str = "veinminer_limit";
 pub const BLOCK_INFO: &str = "block_info";
 pub const RECIPES: &str = "recipe_viewer";
 pub const SCROLL: &str = "scroll_items";
+pub const SCROLL_REVERSE: &str = "scroll_reverse";
 pub const SORT: &str = "inventory_sorting";
 pub const ENCHANTS: &str = "enchantment_descriptions";
 pub const ZOOM: &str = "zoom";
@@ -84,6 +85,7 @@ pub fn register(reg: &mut dyn Registrar) {
     add(reg, toggle(MAP_ROUND, false), "minimap");
     add(reg, choice(COORDS_PLACE, &["top_center", "top_left"], 0), "coordinates");
     add(reg, range(ZOOM_LEVEL, 2.0, 10.0, 1.0, crate::zoom::LEVEL_DEFAULT), "zoom");
+    add(reg, toggle(SCROLL_REVERSE, true), "scrolling");
     add(reg, choice(VEIN_BLOCKS, &["ores_logs", "any_block"], 0), "veinminer");
     add(reg, range(VEIN_LIMIT, 8.0, 256.0, 8.0, VEIN_LIMIT_DEFAULT), "veinminer");
 

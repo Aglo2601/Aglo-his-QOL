@@ -17,7 +17,7 @@
   "pocketkit.setting.block_info": "Infos sur les blocs",
   "pocketkit.setting.block_info.tooltip": "Indique le nom du bloc ou de la créature que vous regardez.",
   "pocketkit.setting.recipe_viewer": "Livre de recettes complet",
-  "pocketkit.setting.recipe_viewer.tooltip": "Liste tous les objets à côté de l’inventaire, avec les recettes (R) et les utilisations (U).",
+  "pocketkit.setting.recipe_viewer.tooltip": "Liste tous les objets à côté de l’inventaire. Clic ou R pour les recettes, clic droit ou U pour les utilisations.",
   "pocketkit.setting.scroll_items": "Défilement des objets",
   "pocketkit.setting.scroll_items.tooltip": "Utilisez la molette sur un emplacement pour déplacer les objets un par un.",
   "pocketkit.setting.inventory_sorting": "Tri de l’inventaire",
@@ -124,5 +124,9 @@
   "pocketkit.setting.zoom_level": "Puissance du zoom",
   "pocketkit.setting.zoom_level.tooltip": "La puissance du zoom quand vous appuyez sur la touche.",
   "pocketkit.key.zoom": "Zoomer",
-  "pocketkit.key.toggle_coordinates": "Afficher/masquer les coordonnées"
+  "pocketkit.key.toggle_coordinates": "Afficher/masquer les coordonnées",
+  "pocketkit.recipes.search": "Rechercher...",
+  "pocketkit.category.scrolling": "Défilement des objets",
+  "pocketkit.setting.scroll_reverse": "Inverser le défilement",
+  "pocketkit.setting.scroll_reverse.tooltip": "Activé : la molette vers le haut envoie les objets vers la barre d’accès rapide ou le coffre. Désactivé : vers le bas."
 }

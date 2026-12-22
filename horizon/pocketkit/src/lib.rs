@@ -16,6 +16,7 @@ mod zoom;
 
 use mod_api::*;
 use settings::{ID, on};
+use std::sync::atomic::{AtomicBool, Ordering::Relaxed};
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// Counts one press of a key once, however long it is held (the game repeats a held key's clicks).
@@ -61,6 +62,8 @@ impl Client {
 #[derive(Default)]
 struct PocketKit {
     client: Mutex<Client>,
+    /// The recipe window is open. Apart from `client`: drawing a tooltip asks for it.
+    recipes_open: AtomicBool,
     veins: veinminer::VeinMiner,
 }
 
@@ -75,6 +78,12 @@ fn is_sort_key(host: &dyn ClientHost, pressed: &str, modifiers: u32) -> bool {
     host.mod_key(ID, settings::KEY_SORT).is_some_and(|(key, held)| {
         key == pressed && key != "key.keyboard.unknown" && held.bits & 15 == modifiers & 15
     })
+}
+
+/// The wheel's movement for moving items. Reversed, scrolling up sends items away (from the
+/// inventory to the hotbar) and scrolling down brings them back.
+fn scroll_way(host: &dyn ClientHost, dy: f64) -> f64 {
+    if host.setting_bool(settings::SCROLL_REVERSE).unwrap_or(true) { -dy } else { dy }
 }
 
 fn button_name(button: i32) -> String {
@@ -116,7 +125,7 @@ impl Hooks for PocketKit {
         client.zoom.follow(host);
         let open = host.consume_click(ID, settings::KEY_MAP);
         client.map().tick(host, open);
-        client.viewer.tick(host);
+        let fill = client.viewer.tick(host);
         let menu = host.screen_menu();
         if menu.is_none() {
             client.tweaks.reset();
@@ -125,6 +134,10 @@ impl Hooks for PocketKit {
             && let Some(menu) = menu
         {
             sorting::sort_hovered_section(host, menu);
+        }
+        drop(client);
+        if let Some((recipe, all)) = fill {
+            host.transfer_recipe_id(&recipe, all);
         }
     }
 
@@ -197,10 +210,50 @@ impl Hooks for PocketKit {
         self.client().viewer.refresh();
     }
 
-    fn panel_event(&self, host: &mut dyn ClientHost, event: &mut PanelEventEvent<'_>) {
-        if event.mod_id == ID {
-            self.client().viewer.event(host, event.event);
+    /// The covered slots' tooltips stay out of the recipe window.
+    fn render_tooltip_pre(&self, _: &dyn ClientHost, event: &mut RenderTooltipPreEvent<'_>) -> Flow {
+        if event.stack.is_some() && self.recipes_open.load(Relaxed) {
+            return Flow::Cancel;
         }
+        Flow::Continue
+    }
+
+    fn screen_mouse_button_pressed_pre(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ScreenMouseButtonPressedPreEvent<'_>,
+    ) -> Flow {
+        let shift = event.modifiers & 1 != 0;
+        if recipes::is_inventory(event.screen)
+            && self.client().viewer.press(event.screen.mouse, event.button, shift)
+        {
+            return Flow::Cancel;
+        }
+        Flow::Continue
+    }
+
+    fn screen_mouse_button_released_pre(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ScreenMouseButtonReleasedPreEvent<'_>,
+    ) -> Flow {
+        if recipes::is_inventory(event.screen) && self.client().viewer.held(event.button, true) {
+            return Flow::Cancel;
+        }
+        Flow::Continue
+    }
+
+    fn screen_char_typed_pre(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ScreenCharTypedPreEvent<'_>,
+    ) -> Flow {
+        if recipes::is_inventory(event.screen)
+            && self.client().viewer.typed(event.c, event.field.is_some())
+        {
+            return Flow::Cancel;
+        }
+        Flow::Continue
     }
 
     fn item_tooltip(&self, host: &dyn ClientHost, event: &mut ItemTooltipEvent<'_>) {
@@ -214,11 +267,14 @@ impl Hooks for PocketKit {
         host: &dyn ClientHost,
         event: &mut ScreenRenderForegroundEvent<'_>,
     ) {
+        if recipes::is_inventory(event.screen) {
+            let mut client = self.client();
+            client.viewer.draw_list(host, event);
+            self.recipes_open.store(client.viewer.is_open(), Relaxed);
+        }
         if event.screen.id != "inventory" {
             return;
         }
-        let screen = event.draw.size();
-        self.client().viewer.place = Some(recipes::Place { window: event.screen.rect, screen });
         if on(host, settings::SORT)
             && let Some(menu) = host.screen_menu()
         {
@@ -236,8 +292,8 @@ impl Hooks for PocketKit {
         let mut client = self.client();
         let taken = match event.input {
             ContainerMouseInput::Scroll([_, dy]) => {
-                client.viewer.wheel(host, dy)
-                    || (scroll && dy != 0.0 && client.tweaks.on_scroll(host, menu, dy))
+                let way = scroll_way(host, dy);
+                scroll && dy != 0.0 && client.tweaks.on_scroll(host, menu, way)
             }
             ContainerMouseInput::Button { button, pressed: false } => {
                 client.tweaks.on_release(button)
@@ -282,6 +338,8 @@ impl Hooks for PocketKit {
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
         if host.mod_screen() == Some(ID) {
             self.client().map().draw(host, event.draw, event.screen.mouse);
+        } else if recipes::is_inventory(event.screen) {
+            self.client().viewer.draw_window(host, event);
         }
     }
 
@@ -291,7 +349,9 @@ impl Hooks for PocketKit {
         event: &mut ScreenMouseDraggedPreEvent<'_>,
     ) -> Flow {
         if host.mod_screen() != Some(ID) {
-            return Flow::Continue;
+            let ours = recipes::is_inventory(event.screen)
+                && self.client().viewer.held(event.button, false);
+            return if ours { Flow::Cancel } else { Flow::Continue };
         }
         self.client().map().drag(event.delta);
         Flow::Cancel
@@ -303,7 +363,9 @@ impl Hooks for PocketKit {
         event: &mut ScreenMouseScrolledPreEvent<'_>,
     ) -> Flow {
         if host.mod_screen() != Some(ID) {
-            return Flow::Continue;
+            let ours = recipes::is_inventory(event.screen)
+                && self.client().viewer.wheel(event.screen.mouse, event.scroll[1]);
+            return if ours { Flow::Cancel } else { Flow::Continue };
         }
         if event.scroll[1] != 0.0 {
             self.client().map().wheel(event.scroll[1]);
@@ -321,6 +383,12 @@ impl Hooks for PocketKit {
             && host.mod_key(ID, settings::KEY_MAP).is_some_and(|(key, _)| key == event.key)
         {
             self.client().map().close = true;
+            return Flow::Cancel;
+        }
+        if host.mod_screen().is_none()
+            && recipes::is_inventory(event.screen)
+            && self.client().viewer.key(host, event.key, event.repeat, event.screen.mouse)
+        {
             return Flow::Cancel;
         }
         Flow::Continue

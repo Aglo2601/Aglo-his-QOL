@@ -12,8 +12,8 @@ Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 | Sprint toggle | **V** |
 | Veinminer | Sneak while mining ore or logs with the right tool (64 blocks by default) |
 | Block info (WAILA) | Look at a block or creature |
-| Recipe viewer (JEI) | Beside your inventory. Click an item or press **R** for recipes; right-click or **U** for uses; **+** fills the grid. Search by name, or by mod with `@name` |
-| Scroll items | Wheel over a slot moves items one at a time; wheel over the recipe viewer scrolls it |
+| Recipe viewer (JEI) | Item list beside every inventory, creative included. Click an item or press **R** for recipes; right-click or **U** for uses; **+** fills the grid. The search ignores capitals and accents; `@name` searches by mod |
+| Scroll items | Wheel over a slot moves items one at a time: up sends them to the hotbar or chest. **Reverse scrolling** in Config flips it |
 | Inventory sorting | Small button on inventories and chests, or middle-click |
 | Enchantment descriptions | In item tooltips |
 
@@ -41,7 +41,6 @@ picked pack on or off.
 ## Limits
 
 - Veinminer needs the mod on the server, so it works in single player and worlds you host, not on ordinary servers.
-- Horizon does not show mods' recipe panels in the creative inventory.
 - The automatic map does not cover the Nether (its surface is the bedrock roof). The minimap does.
 
 Sorting and scrolling are adapted from Horizon's own inventory mod. License: LGPL-3.0-or-later.
