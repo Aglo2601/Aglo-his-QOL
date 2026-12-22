@@ -151,5 +151,14 @@
   "pocketkit.setting.sprint_text": "Sprint indicator",
   "pocketkit.setting.sprint_text.tooltip": "Shows \"Sprint: on\" while the sprint toggle is on.",
   "pocketkit.setting.sprint_text_place": "Sprint indicator position",
-  "pocketkit.setting.sprint_text_place.tooltip": "Where the sprint indicator shows."
+  "pocketkit.setting.sprint_text_place.tooltip": "Where the sprint indicator shows.",
+  "pocketkit.key.edit_hud": "Edit HUD",
+  "pocketkit.hud.button": "PocketKit: edit HUD",
+  "pocketkit.hud.title": "HUD editor",
+  "pocketkit.hud.on": "%s: on",
+  "pocketkit.hud.off": "%s: off",
+  "pocketkit.hud.move": "Drag anything to move it",
+  "pocketkit.hud.switch": "Right-click to turn it on or off",
+  "pocketkit.hud.done": "R: reset positions   Esc: done",
+  "pocketkit.hud.not_saved": "PocketKit could not save the HUD positions."
 }

@@ -2,6 +2,7 @@
 //! a recipe viewer, item scrolling, inventory sorting and enchantment descriptions in one mod.
 //! Each has its own switch in Options > Mods.
 mod durability;
+mod editor;
 mod enchants;
 mod hud;
 #[cfg(test)]
@@ -55,6 +56,7 @@ struct Client {
     coords_key: Press,
     vein_add_key: Press,
     vein_remove_key: Press,
+    hud_key: Press,
 }
 
 impl Client {
@@ -69,11 +71,42 @@ struct PocketKit {
     /// The recipe window is open. Apart from `client`: drawing a tooltip asks for it.
     recipes_open: AtomicBool,
     veins: veinminer::VeinMiner,
+    editor: Mutex<editor::Editor>,
+    /// The mod's open screen is the HUD editor, not the map.
+    editing: AtomicBool,
+    /// The pause menu's button was clicked: open the editor on the next tick.
+    edit_soon: AtomicBool,
 }
 
 impl PocketKit {
     fn client(&self) -> MutexGuard<'_, Client> {
         self.client.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn editor(&self) -> MutexGuard<'_, editor::Editor> {
+        self.editor.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// The HUD editor is on the screen.
+    fn editing(&self, host: &dyn ClientHost) -> bool {
+        self.editing.load(Relaxed) && host.mod_screen() == Some(ID)
+    }
+
+    /// Opens the HUD editor when asked to and notices when it was closed. No lock is held while
+    /// the screens change, as that runs this mod's own hooks.
+    fn tick_editor(&self, host: &mut dyn ClientHost) -> bool {
+        let key = self.client().hud_key.pressed(host, settings::KEY_HUD);
+        let button = self.edit_soon.swap(false, Relaxed);
+        if button && host.current_screen().is_some() {
+            host.close_screen();
+        }
+        if (key || button) && host.mod_screen().is_none() && host.mod_screen_open(ID) {
+            self.editing.store(true, Relaxed);
+        }
+        let open = self.editing(host);
+        self.editing.store(open, Relaxed);
+        self.editor().tick(host, open);
+        open
     }
 }
 
@@ -106,6 +139,7 @@ impl Hooks for PocketKit {
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        let editing = self.tick_editor(host);
         let mut client = self.client();
         // Sprint: hold the game's own sprint key down while it is on.
         if client.sprint_key.pressed(host, settings::KEY_SPRINT) && on(host, settings::SPRINT) {
@@ -133,7 +167,7 @@ impl Hooks for PocketKit {
         }
         client.zoom.follow(host);
         let open = host.consume_click(ID, settings::KEY_MAP);
-        client.map().tick(host, open);
+        client.map().tick(host, open, editing);
         let fill = client.viewer.tick(host);
         let menu = host.screen_menu();
         if menu.is_none() {
@@ -161,7 +195,7 @@ impl Hooks for PocketKit {
     }
 
     fn minimap(&self, host: &dyn ClientHost, _: &mut MinimapEvent) -> Option<Minimap> {
-        if !on(host, settings::MINIMAP) {
+        if !on(host, settings::MINIMAP) || self.editing(host) {
             return None;
         }
         let corner = match host.setting_choice(settings::MAP_CORNER) {
@@ -193,8 +227,32 @@ impl Hooks for PocketKit {
     }
 
     fn render_gui_post(&self, host: &dyn ClientHost, event: &mut RenderGuiPostEvent<'_>) {
+        if self.editing(host) {
+            return;
+        }
         let sprinting = self.client().sprinting;
-        hud::draw(host, event.draw, sprinting);
+        let spots = self.editor().spots();
+        hud::draw(host, event.draw, sprinting, &spots);
+    }
+
+    /// A button for the HUD editor in the pause menu's corner.
+    fn screen_widgets(&self, _: &dyn ClientHost, event: &mut ScreenWidgetsEvent<'_>) {
+        if event.screen.id == "paused" {
+            let label = Text::translate("pocketkit.hud.button", Vec::new());
+            event.widgets.push(ScreenWidget::button("edit_hud", label, [4.0, 4.0, 130.0, 20.0]));
+        }
+    }
+
+    fn screen_widget_click(
+        &self,
+        _: &dyn ClientHost,
+        event: &mut ScreenWidgetClickEvent<'_>,
+    ) -> Option<bool> {
+        let ours = event.id == "edit_hud";
+        if ours {
+            self.edit_soon.store(true, Relaxed);
+        }
+        Some(ours)
     }
 
     fn break_block(&self, host: &mut dyn ServerHost, event: &mut BreakBlockEvent<'_>) -> Flow {
@@ -229,9 +287,13 @@ impl Hooks for PocketKit {
 
     fn screen_mouse_button_pressed_pre(
         &self,
-        _: &dyn ClientHost,
+        host: &dyn ClientHost,
         event: &mut ScreenMouseButtonPressedPreEvent<'_>,
     ) -> Flow {
+        if self.editing(host) {
+            self.editor().press(host, event.screen.mouse, event.button);
+            return Flow::Cancel;
+        }
         let shift = event.modifiers & 1 != 0;
         if recipes::is_inventory(event.screen)
             && self.client().viewer.press(event.screen.mouse, event.button, shift)
@@ -243,9 +305,14 @@ impl Hooks for PocketKit {
 
     fn screen_mouse_button_released_pre(
         &self,
-        _: &dyn ClientHost,
+        host: &dyn ClientHost,
         event: &mut ScreenMouseButtonReleasedPreEvent<'_>,
     ) -> Flow {
+        if self.editing(host) {
+            self.editor().release(host, event.screen.mouse, event.button);
+            // The release of the click that opened the editor is the game's.
+            return Flow::Continue;
+        }
         if recipes::is_inventory(event.screen) && self.client().viewer.held(event.button, true) {
             return Flow::Cancel;
         }
@@ -345,7 +412,9 @@ impl Hooks for PocketKit {
     }
 
     fn screen_render_post(&self, host: &dyn ClientHost, event: &mut ScreenRenderPostEvent<'_>) {
-        if host.mod_screen() == Some(ID) {
+        if self.editing(host) {
+            self.editor().draw(host, event.draw, event.screen.mouse);
+        } else if host.mod_screen() == Some(ID) {
             self.client().map().draw(host, event.draw, event.screen.mouse);
         } else if recipes::is_inventory(event.screen) {
             self.client().viewer.draw_window(host, event);
@@ -362,7 +431,9 @@ impl Hooks for PocketKit {
                 && self.client().viewer.held(event.button, false);
             return if ours { Flow::Cancel } else { Flow::Continue };
         }
-        self.client().map().drag(event.delta);
+        if !self.editing(host) {
+            self.client().map().drag(event.delta);
+        }
         Flow::Cancel
     }
 
@@ -376,7 +447,7 @@ impl Hooks for PocketKit {
                 && self.client().viewer.wheel(event.screen.mouse, event.scroll[1]);
             return if ours { Flow::Cancel } else { Flow::Continue };
         }
-        if event.scroll[1] != 0.0 {
+        if event.scroll[1] != 0.0 && !self.editing(host) {
             self.client().map().wheel(event.scroll[1]);
         }
         Flow::Cancel
@@ -387,6 +458,13 @@ impl Hooks for PocketKit {
         host: &dyn ClientHost,
         event: &mut ScreenKeyPressedPreEvent<'_>,
     ) -> Flow {
+        if self.editing(host) {
+            if event.key == "key.keyboard.r" && !event.repeat {
+                self.editor().reset();
+                return Flow::Cancel;
+            }
+            return Flow::Continue;
+        }
         if host.mod_screen() == Some(ID)
             && !event.repeat
             && host.mod_key(ID, settings::KEY_MAP).is_some_and(|(key, _)| key == event.key)

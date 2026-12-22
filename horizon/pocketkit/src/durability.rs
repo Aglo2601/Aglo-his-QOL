@@ -1,6 +1,6 @@
 //! How many uses the held items and worn armour have left.
-use crate::hud::{Row, Widget};
-use crate::settings::{self, DURABILITY, DURABILITY_PERCENT, DURABILITY_PLACE};
+use crate::hud::{Element, Row, Widget};
+use crate::settings::DURABILITY_PERCENT;
 use mod_api::*;
 
 /// At this share of its uses or less an item counts as about to break.
@@ -60,10 +60,7 @@ fn worn(host: &dyn ClientHost) -> Vec<(ItemStack, Wear)> {
         .collect()
 }
 
-pub fn widget(host: &dyn ClientHost) -> Option<Widget> {
-    if !settings::on(host, DURABILITY) {
-        return None;
-    }
+pub fn widget(host: &dyn ClientHost) -> Widget {
     let percent = host.setting_bool(DURABILITY_PERCENT).unwrap_or(false);
     let time = host.client_session().client_level().and_then(|l| l.game_time(host)).unwrap_or(0);
     let row = |(stack, wear): (ItemStack, Wear)| Row {
@@ -72,7 +69,15 @@ pub fn widget(host: &dyn ClientHost) -> Option<Widget> {
         stack: Some(stack),
     };
     let rows = worn(host).into_iter().map(row).collect();
-    Some(Widget { place: settings::place(host, DURABILITY_PLACE), icon: None, rows, panel: false })
+    Widget { element: Element::Durability, icon: None, rows, panel: false }
+}
+
+/// A row to show in the editor while nothing held or worn wears out.
+pub fn example(host: &dyn ClientHost) -> Vec<Row> {
+    let pickaxe = Identifier::parse("minecraft:iron_pickaxe").ok().and_then(|id| host.item_key(&id));
+    let wear = Wear { left: 190, max: 250 };
+    let percent = host.setting_bool(DURABILITY_PERCENT).unwrap_or(false);
+    vec![Row { stack: pickaxe.map(ItemStack::of), text: wear.text(percent), color: wear.color() }]
 }
 
 #[cfg(test)]

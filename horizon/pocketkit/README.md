@@ -21,6 +21,12 @@ Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 Everything on screen can be moved or switched off: coordinates, block info, durability and the sprint
 indicator have eight positions each under **On-screen display** in Config, and the minimap has the four corners.
 
+### HUD editor
+
+Pause the game and click **PocketKit: edit HUD** in the top left (or bind **Edit HUD** in Controls). Drag anything
+where you want it, right-click to turn it on or off, **R** to reset the positions, **Esc** when done. The minimap
+snaps to the nearest corner. Picking a position in Config replaces a dragged one.
+
 ## Install
 
 1. Install Minecraft: Java Edition with the official launcher and play 26.3 once.

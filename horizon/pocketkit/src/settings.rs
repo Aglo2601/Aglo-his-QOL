@@ -3,7 +3,7 @@ use mod_api::{
     ClientHost, Host, KeyConflictContext, KeyRegistration, Registrar, SettingKind, SettingSpec,
 };
 
-use crate::hud::Place;
+use crate::hud::{Element, Place};
 
 pub const ID: &str = "pocketkit";
 
@@ -42,6 +42,7 @@ pub const KEY_USES: &str = "show_uses";
 pub const KEY_SORT: &str = "sort";
 pub const KEY_ZOOM: &str = "zoom";
 pub const KEY_COORDS: &str = "toggle_coordinates";
+pub const KEY_HUD: &str = "edit_hud";
 pub const KEY_VEIN_ADD: &str = "veinminer_add";
 pub const KEY_VEIN_REMOVE: &str = "veinminer_remove";
 
@@ -112,6 +113,7 @@ pub fn register(reg: &mut dyn Registrar) {
         (KEY_ZOOM, "key.keyboard.z", InGame),
         (KEY_COORDS, "key.keyboard.h", InGame),
         // Unbound until the player picks keys for them.
+        (KEY_HUD, "key.keyboard.unknown", InGame),
         (KEY_VEIN_ADD, "key.keyboard.unknown", InGame),
         (KEY_VEIN_REMOVE, "key.keyboard.unknown", InGame),
         (KEY_RECIPES, "key.keyboard.r", Gui),
@@ -127,11 +129,10 @@ pub fn register(reg: &mut dyn Registrar) {
     }
 }
 
-/// Where a HUD widget sits.
-pub fn place(host: &dyn ClientHost, key: &str) -> Place {
-    let default = if matches!(key, COORDS_PLACE | INFO_PLACE) { 0 } else { 7 };
-    let chosen = host.setting_choice(key).map_or(default, |n| n as usize);
-    Place::ALL.get(chosen).unwrap_or(&Place::ALL[default]).0
+/// The position picked in Config for a part of the display, in `Place::ALL`.
+pub fn place_index(host: &dyn ClientHost, element: Element) -> usize {
+    let chosen = host.setting_choice(element.place()).map(|n| n as usize);
+    chosen.filter(|&n| n < Place::ALL.len()).unwrap_or(element.default_place())
 }
 
 /// Whether a feature is on, on the client.

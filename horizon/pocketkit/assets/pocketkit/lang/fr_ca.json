@@ -151,5 +151,14 @@
   "pocketkit.setting.sprint_text": "Indicateur de sprint",
   "pocketkit.setting.sprint_text.tooltip": "Affiche « Sprint : activé » quand le sprint automatique est actif.",
   "pocketkit.setting.sprint_text_place": "Position de l’indicateur de sprint",
-  "pocketkit.setting.sprint_text_place.tooltip": "L’endroit où l’indicateur de sprint s’affiche."
+  "pocketkit.setting.sprint_text_place.tooltip": "L’endroit où l’indicateur de sprint s’affiche.",
+  "pocketkit.key.edit_hud": "Modifier l’affichage",
+  "pocketkit.hud.button": "PocketKit : affichage",
+  "pocketkit.hud.title": "Éditeur d’affichage",
+  "pocketkit.hud.on": "%s : activé",
+  "pocketkit.hud.off": "%s : désactivé",
+  "pocketkit.hud.move": "Faites glisser un élément pour le déplacer",
+  "pocketkit.hud.switch": "Clic droit pour l’activer ou le désactiver",
+  "pocketkit.hud.done": "R : réinitialiser   Échap : terminer",
+  "pocketkit.hud.not_saved": "PocketKit n’a pas pu enregistrer les positions."
 }

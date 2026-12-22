@@ -132,8 +132,9 @@ impl WorldMap {
         Some(())
     }
 
-    pub fn tick(&mut self, host: &mut dyn ClientHost, open: bool) {
-        let shown = host.mod_screen() == Some(ID);
+    /// `editing`: the mod's open screen is the HUD editor, not the map.
+    pub fn tick(&mut self, host: &mut dyn ClientHost, open: bool, editing: bool) {
+        let shown = host.mod_screen() == Some(ID) && !editing;
         if !settings::on(host, WORLD_MAP) {
             if shown {
                 host.mod_screen_close(ID);
@@ -181,7 +182,7 @@ impl WorldMap {
         }
         if std::mem::take(&mut self.close) && shown {
             host.mod_screen_close(ID);
-        } else if open && !shown && host.mod_screen_open(ID) {
+        } else if open && !shown && !editing && host.mod_screen_open(ID) {
             self.center = [x, z];
             self.changed = true;
         } else if shown && self.changed {
