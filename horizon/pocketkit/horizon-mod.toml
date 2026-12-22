@@ -1,0 +1,13 @@
+id = "pocketkit"
+name = "PocketKit"
+version = "0.1.0"
+description = "Minimap, automatic map, coordinates, sprint toggle, veinminer, block info, recipe viewer, item scrolling, sorting and enchantment descriptions, each with its own switch. English and French."
+authors = []
+api = "0.2"
+side = "both"
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+horizon = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+mixins = "4b21053b491513f3991272cca1898e39889de06c"
