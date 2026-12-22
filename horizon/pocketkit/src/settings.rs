@@ -23,16 +23,20 @@ pub const RECIPES: &str = "recipe_viewer";
 pub const SCROLL: &str = "scroll_items";
 pub const SORT: &str = "inventory_sorting";
 pub const ENCHANTS: &str = "enchantment_descriptions";
+pub const ZOOM: &str = "zoom";
+pub const ZOOM_LEVEL: &str = "zoom_level";
 
 pub const KEY_SPRINT: &str = "toggle_sprint";
 pub const KEY_MAP: &str = "open_map";
 pub const KEY_RECIPES: &str = "show_recipes";
 pub const KEY_USES: &str = "show_uses";
 pub const KEY_SORT: &str = "sort";
+pub const KEY_ZOOM: &str = "zoom";
+pub const KEY_COORDS: &str = "toggle_coordinates";
 
 /// The switches, one per feature: all on when the mod is first installed.
-pub const FEATURES: [&str; 10] = [
-    MINIMAP, WORLD_MAP, COORDS, SPRINT, VEIN, BLOCK_INFO, RECIPES, SCROLL, SORT, ENCHANTS,
+pub const FEATURES: [&str; 11] = [
+    MINIMAP, WORLD_MAP, COORDS, ZOOM, SPRINT, VEIN, BLOCK_INFO, RECIPES, SCROLL, SORT, ENCHANTS,
 ];
 
 pub const VEIN_LIMIT_DEFAULT: f64 = 64.0;
@@ -79,6 +83,7 @@ pub fn register(reg: &mut dyn Registrar) {
     add(reg, toggle(MAP_ROTATE, false), "minimap");
     add(reg, toggle(MAP_ROUND, false), "minimap");
     add(reg, choice(COORDS_PLACE, &["top_center", "top_left"], 0), "coordinates");
+    add(reg, range(ZOOM_LEVEL, 2.0, 10.0, 1.0, crate::zoom::LEVEL_DEFAULT), "zoom");
     add(reg, choice(VEIN_BLOCKS, &["ores_logs", "any_block"], 0), "veinminer");
     add(reg, range(VEIN_LIMIT, 8.0, 256.0, 8.0, VEIN_LIMIT_DEFAULT), "veinminer");
 
@@ -86,6 +91,8 @@ pub fn register(reg: &mut dyn Registrar) {
     for (id, key, context) in [
         (KEY_SPRINT, "key.keyboard.v", InGame),
         (KEY_MAP, "key.keyboard.m", InGame),
+        (KEY_ZOOM, "key.keyboard.z", InGame),
+        (KEY_COORDS, "key.keyboard.h", InGame),
         (KEY_RECIPES, "key.keyboard.r", Gui),
         (KEY_USES, "key.keyboard.u", Gui),
         (KEY_SORT, "key.mouse.middle", Gui),

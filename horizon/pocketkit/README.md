@@ -1,13 +1,14 @@
 # PocketKit for Horizon
 
-One mod, ten features, each with its own switch in **Options > Mods > PocketKit > Config**.
+One mod, eleven features, each with its own switch in **Options > Mods > PocketKit > Config**.
 Text follows the game's language (English, or French for `fr_fr` and `fr_ca`).
 
 | Feature | How to use it |
 | --- | --- |
 | Minimap | Top-right corner; position, size, zoom, rotation and shape are in Config |
 | Automatic map | Fills in as you explore and is saved per world. **M** opens it: drag, scroll to zoom |
-| Coordinates | Top of the screen, with the direction you face |
+| Coordinates | Top of the screen, with the direction you face. **H** shows or hides them |
+| Zoom | Hold **Z**; the mouse wheel zooms further in or out |
 | Sprint toggle | **V** |
 | Veinminer | Sneak while mining ore or logs with the right tool (64 blocks by default) |
 | Block info (WAILA) | Look at a block or creature |

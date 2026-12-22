@@ -9,7 +9,7 @@
   "pocketkit.setting.world_map": "Automatic map",
   "pocketkit.setting.world_map.tooltip": "Records the land you explore. Open it with the map key (M).",
   "pocketkit.setting.coordinates": "Coordinates",
-  "pocketkit.setting.coordinates.tooltip": "Shows your position and the way you face at the top of the screen.",
+  "pocketkit.setting.coordinates.tooltip": "Shows your position and the way you face at the top of the screen. The H key shows or hides it.",
   "pocketkit.setting.sprint_toggle": "Sprint toggle",
   "pocketkit.setting.sprint_toggle.tooltip": "Press the sprint toggle key (V) to keep sprinting without holding a key.",
   "pocketkit.setting.veinminer": "Veinminer",
@@ -28,7 +28,7 @@
   "pocketkit.setting.minimap_corner.tooltip": "The corner the minimap sits in.",
   "pocketkit.setting.minimap_size": "Size",
   "pocketkit.setting.minimap_size.tooltip": "How large the minimap is.",
-  "pocketkit.setting.minimap_zoom": "Blocks per pixel",
+  "pocketkit.setting.minimap_zoom": "Zoom (blocks per pixel)",
   "pocketkit.setting.minimap_zoom.tooltip": "Higher shows more land.",
   "pocketkit.setting.minimap_rotate": "Turn with you",
   "pocketkit.setting.minimap_rotate.tooltip": "Turns the map with you instead of keeping north up.",
@@ -117,5 +117,12 @@
   "pocketkit.enchantment.minecraft.thorns": "Can hurt attackers, but wears the armor faster.",
   "pocketkit.enchantment.minecraft.unbreaking": "The item lasts longer.",
   "pocketkit.enchantment.minecraft.vanishing_curse": "The item disappears when you die.",
-  "pocketkit.enchantment.minecraft.wind_burst": "A mace smash launches you back into the air."
+  "pocketkit.enchantment.minecraft.wind_burst": "A mace smash launches you back into the air.",
+  "pocketkit.category.zoom": "Zoom",
+  "pocketkit.setting.zoom": "Zoom",
+  "pocketkit.setting.zoom.tooltip": "Hold the zoom key (Z) to zoom in. The mouse wheel changes how far.",
+  "pocketkit.setting.zoom_level": "Zoom strength",
+  "pocketkit.setting.zoom_level.tooltip": "How far the zoom key zooms in at first.",
+  "pocketkit.key.zoom": "Zoom",
+  "pocketkit.key.toggle_coordinates": "Show/hide coordinates"
 }

@@ -1,4 +1,4 @@
-//! PocketKit: a minimap and automatic map, coordinates, sprint toggle, veinminer, block info,
+//! PocketKit: a minimap and automatic map, coordinates, zoom, sprint toggle, veinminer, block info,
 //! a recipe viewer, item scrolling, inventory sorting and enchantment descriptions in one mod.
 //! Each has its own switch in Options > Mods.
 mod enchants;
@@ -12,10 +12,33 @@ mod sorting;
 mod tweaks;
 mod veinminer;
 mod worldmap;
+mod zoom;
 
 use mod_api::*;
 use settings::{ID, on};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
+/// Counts one press of a key once, however long it is held (the game repeats a held key's clicks).
+#[derive(Default)]
+struct Press {
+    held: bool,
+}
+
+impl Press {
+    fn pressed(&mut self, host: &mut dyn ClientHost, key: &str) -> bool {
+        let mut clicked = false;
+        while host.consume_click(ID, key) {
+            clicked = true;
+        }
+        self.update(clicked, host.is_down(ID, key))
+    }
+
+    fn update(&mut self, clicked: bool, down: bool) -> bool {
+        let new = clicked && !self.held;
+        self.held = down;
+        new
+    }
+}
 
 #[derive(Default)]
 struct Client {
@@ -24,6 +47,9 @@ struct Client {
     tweaks: tweaks::TweaksState,
     sprinting: bool,
     sort: bool,
+    zoom: zoom::Zoomer,
+    sprint_key: Press,
+    coords_key: Press,
 }
 
 impl Client {
@@ -69,7 +95,7 @@ impl Hooks for PocketKit {
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
         let mut client = self.client();
         // Sprint: hold the game's own sprint key down while it is on.
-        if host.consume_click(ID, settings::KEY_SPRINT) && on(host, settings::SPRINT) {
+        if client.sprint_key.pressed(host, settings::KEY_SPRINT) && on(host, settings::SPRINT) {
             client.sprinting = !client.sprinting;
             if !client.sprinting {
                 set_sprint(host, false);
@@ -82,6 +108,12 @@ impl Hooks for PocketKit {
         if client.sprinting {
             set_sprint(host, true);
         }
+        // The key flips the same switch as the Config page, so the two always agree.
+        if client.coords_key.pressed(host, settings::KEY_COORDS) {
+            let show = !on(host, settings::COORDS);
+            host.set_setting(ID, settings::COORDS, if show { "true" } else { "false" });
+        }
+        client.zoom.follow(host);
         let open = host.consume_click(ID, settings::KEY_MAP);
         client.map().tick(host, open);
         client.viewer.tick(host);
@@ -123,6 +155,19 @@ impl Hooks for PocketKit {
             rotate: host.setting_bool(settings::MAP_ROTATE).unwrap_or(false),
             round: host.setting_bool(settings::MAP_ROUND).unwrap_or(false),
         })
+    }
+
+    fn zoom(&self, host: &dyn ClientHost, _: &mut ZoomEvent) -> Option<Zoom> {
+        let mut client = self.client();
+        client.zoom.follow(host);
+        client.zoom.view()
+    }
+
+    /// While zooming, the wheel changes the zoom instead of the hotbar slot.
+    fn mouse_scrolling(&self, host: &mut dyn ClientHost, event: &mut MouseScrollingEvent) -> Flow {
+        let mut client = self.client();
+        client.zoom.follow(host);
+        if client.zoom.wheel(event.scroll[1] as f32) { Flow::Cancel } else { Flow::Continue }
     }
 
     fn render_gui_post(&self, host: &dyn ClientHost, event: &mut RenderGuiPostEvent<'_>) {
@@ -293,5 +338,21 @@ fn set_sprint(host: &mut dyn ClientHost, down: bool) {
     if !down && matches!(host.mapping("key.sprint"), Ok(Some(k)) if k.down) {
         // A toggled key only switches on a press.
         let _ = host.set_mapping_down("key.sprint", true);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Press;
+
+    #[test]
+    fn holding_a_key_counts_as_one_press() {
+        let mut key = Press::default();
+        assert!(key.update(true, true));
+        assert!(!key.update(true, true));
+        assert!(!key.update(false, false));
+        // A tap let go before the tick still counts, each time.
+        assert!(key.update(true, false));
+        assert!(key.update(true, false));
     }
 }

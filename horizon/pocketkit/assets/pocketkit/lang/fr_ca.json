@@ -9,7 +9,7 @@
   "pocketkit.setting.world_map": "Carte automatique",
   "pocketkit.setting.world_map.tooltip": "Enregistre les terres que vous explorez. Ouvrez-la avec la touche de carte (M).",
   "pocketkit.setting.coordinates": "Coordonnées",
-  "pocketkit.setting.coordinates.tooltip": "Affiche votre position et votre direction en haut de l’écran.",
+  "pocketkit.setting.coordinates.tooltip": "Affiche votre position et votre direction en haut de l’écran. La touche H les affiche ou les masque.",
   "pocketkit.setting.sprint_toggle": "Sprint automatique",
   "pocketkit.setting.sprint_toggle.tooltip": "Appuyez sur la touche de sprint automatique (V) pour courir sans maintenir de touche.",
   "pocketkit.setting.veinminer": "Minage de filons",
@@ -28,7 +28,7 @@
   "pocketkit.setting.minimap_corner.tooltip": "Le coin où se trouve la mini-carte.",
   "pocketkit.setting.minimap_size": "Taille",
   "pocketkit.setting.minimap_size.tooltip": "La taille de la mini-carte.",
-  "pocketkit.setting.minimap_zoom": "Blocs par pixel",
+  "pocketkit.setting.minimap_zoom": "Zoom (blocs par pixel)",
   "pocketkit.setting.minimap_zoom.tooltip": "Une valeur élevée montre plus de terrain.",
   "pocketkit.setting.minimap_rotate": "Tourner avec vous",
   "pocketkit.setting.minimap_rotate.tooltip": "La carte tourne avec vous au lieu de garder le nord en haut.",
@@ -117,5 +117,12 @@
   "pocketkit.enchantment.minecraft.thorns": "Peut blesser les attaquants, mais use l’armure plus vite.",
   "pocketkit.enchantment.minecraft.unbreaking": "L’objet dure plus longtemps.",
   "pocketkit.enchantment.minecraft.vanishing_curse": "L’objet disparaît à votre mort.",
-  "pocketkit.enchantment.minecraft.wind_burst": "Un coup de masse en chute vous renvoie dans les airs."
+  "pocketkit.enchantment.minecraft.wind_burst": "Un coup de masse en chute vous renvoie dans les airs.",
+  "pocketkit.category.zoom": "Zoom",
+  "pocketkit.setting.zoom": "Zoom",
+  "pocketkit.setting.zoom.tooltip": "Maintenez la touche de zoom (Z) pour zoomer. La molette règle la puissance.",
+  "pocketkit.setting.zoom_level": "Puissance du zoom",
+  "pocketkit.setting.zoom_level.tooltip": "La puissance du zoom quand vous appuyez sur la touche.",
+  "pocketkit.key.zoom": "Zoomer",
+  "pocketkit.key.toggle_coordinates": "Afficher/masquer les coordonnées"
 }
